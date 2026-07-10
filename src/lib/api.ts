@@ -44,12 +44,21 @@ export async function getHorarios(fechaISO: string): Promise<Slot[]> {
   return defaultSlots();
 }
 
+// Franja de atención: desde las 18:00 hasta las 00:00, cada corte dura 45 min.
+// El último turno arranca 23:15 y termina justo a las 00:00.
+const OPEN_MIN = 18 * 60; // 18:00
+const CLOSE_MIN = 24 * 60; // 00:00 (medianoche)
+const CUT_MIN = 45; // duración de cada corte
+
 function defaultSlots(): Slot[] {
   const out: Slot[] = [];
-  for (let h = 9; h < 20; h++) {
-    for (const mm of ["00", "30"]) {
-      out.push({ hora: `${String(h).padStart(2, "0")}:${mm}`, disponible: true });
-    }
+  for (let start = OPEN_MIN; start + CUT_MIN <= CLOSE_MIN; start += CUT_MIN) {
+    const h = Math.floor(start / 60);
+    const m = start % 60;
+    out.push({
+      hora: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
+      disponible: true,
+    });
   }
   return out;
 }

@@ -19,7 +19,12 @@ function iso(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-export function initCalendar({ calEl, slotsEl, fechaInput, horaInput }: CalendarOpts) {
+export interface CalendarApi {
+  /** Recarga los horarios del día seleccionado (p. ej. tras un conflicto). */
+  refresh: () => void;
+}
+
+export function initCalendar({ calEl, slotsEl, fechaInput, horaInput }: CalendarOpts): CalendarApi {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   let view = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -129,4 +134,13 @@ export function initCalendar({ calEl, slotsEl, fechaInput, horaInput }: Calendar
   }
 
   render();
+
+  return {
+    refresh() {
+      if (selected) {
+        horaInput.value = "";
+        loadSlots(iso(selected));
+      }
+    },
+  };
 }

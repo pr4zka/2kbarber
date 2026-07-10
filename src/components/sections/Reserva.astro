@@ -157,4 +157,225 @@ import { business, waLink, directionsLink, mapEmbed } from "../../lib/business";
       </a>
     </div>
   </div>
+
+  <!-- Modal de resultado (éxito / error) -->
+  <div
+    id="reserva-modal"
+    class="rmodal"
+    data-kind="ok"
+    aria-hidden="true"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rmodal-title"
+  >
+    <div class="rmodal__backdrop" data-modal-close></div>
+    <div class="rmodal__card" role="document">
+      <button type="button" class="rmodal__x" data-modal-close aria-label="Cerrar">✕</button>
+
+      <div class="rmodal__icon" aria-hidden="true">
+        <!-- check (éxito) -->
+        <svg class="rmodal__ic rmodal__ic--ok" viewBox="0 0 24 24" fill="none">
+          <path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="2.6"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <!-- alerta (error) -->
+        <svg class="rmodal__ic rmodal__ic--err" viewBox="0 0 24 24" fill="none">
+          <path d="M12 8v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="12" cy="17" r="1.4" fill="currentColor" />
+          <path d="M10.3 3.6L2.5 18a2 2 0 001.7 3h15.6a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z"
+            stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        </svg>
+      </div>
+
+      <h3 id="rmodal-title" class="rmodal__title display"></h3>
+      <p id="rmodal-text" class="rmodal__text"></p>
+      <div id="rmodal-detail" class="rmodal__detail" hidden>
+        <span id="rmodal-detail-day"></span>
+        <span id="rmodal-detail-sep">·</span>
+        <span id="rmodal-detail-time"></span>
+      </div>
+
+      <button type="button" id="rmodal-action" class="rmodal__btn" data-modal-close>Listo</button>
+    </div>
+  </div>
 </section>
+
+<style>
+  .rmodal {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+  }
+  .rmodal.is-open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .rmodal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .rmodal__card {
+    position: relative;
+    width: 100%;
+    max-width: 26rem;
+    border-radius: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(180deg, #141414 0%, #0b0b0b 100%);
+    padding: 2.5rem 1.75rem 1.75rem;
+    text-align: center;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+    transform: translateY(14px) scale(0.96);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rmodal.is-open .rmodal__card {
+    transform: translateY(0) scale(1);
+  }
+  /* halo del color de estado */
+  .rmodal__card::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -1px;
+    height: 3px;
+    width: 62%;
+    transform: translateX(-50%);
+    border-radius: 3px;
+    background: var(--state);
+    box-shadow: 0 0 24px 2px var(--state);
+  }
+
+  /* estado */
+  .rmodal[data-kind="ok"] {
+    --state: #22e39a;
+  }
+  .rmodal[data-kind="error"] {
+    --state: #ff4d67;
+  }
+
+  .rmodal__x {
+    position: absolute;
+    top: 0.9rem;
+    right: 1rem;
+    height: 2rem;
+    width: 2rem;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.9rem;
+    transition: color 0.2s, background 0.2s;
+  }
+  .rmodal__x:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .rmodal__icon {
+    display: grid;
+    place-items: center;
+    margin: 0 auto 1.25rem;
+    height: 4.75rem;
+    width: 4.75rem;
+    border-radius: 999px;
+    color: var(--state);
+    background: color-mix(in srgb, var(--state) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--state) 45%, transparent);
+    animation: rmodal-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .rmodal__ic {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .rmodal__ic--err {
+    display: none;
+  }
+  .rmodal[data-kind="error"] .rmodal__ic--ok {
+    display: none;
+  }
+  .rmodal[data-kind="error"] .rmodal__ic--err {
+    display: block;
+  }
+
+  .rmodal__title {
+    font-size: 1.9rem;
+    line-height: 1.1;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+  .rmodal__text {
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .rmodal__detail {
+    margin: 1.1rem auto 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--state) 40%, transparent);
+    background: color-mix(in srgb, var(--state) 10%, transparent);
+    padding: 0.55rem 1.1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #fff;
+  }
+  .rmodal__detail #rmodal-detail-sep {
+    color: var(--state);
+  }
+
+  .rmodal__btn {
+    margin-top: 1.6rem;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--state);
+    padding: 0.95rem 1.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #05140d;
+    transition: transform 0.15s ease, filter 0.2s ease;
+  }
+  .rmodal[data-kind="error"] .rmodal__btn {
+    color: #1a0509;
+  }
+  .rmodal__btn:hover {
+    transform: scale(1.02);
+    filter: brightness(1.06);
+  }
+
+  @keyframes rmodal-pop {
+    0% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    70% {
+      transform: scale(1.08);
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rmodal,
+    .rmodal__card,
+    .rmodal__icon {
+      transition: none;
+      animation: none;
+    }
+  }
+</style>

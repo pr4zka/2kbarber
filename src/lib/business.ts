@@ -33,10 +33,9 @@ export const business = {
     "https://www.google.com/maps/place/2k16barbershop/data=!4m2!3m1!1s0x0:0x316e0e6d3b72d88a",
   // Redes (dejá "#" si todavía no tenés)
   instagram: "#",
-  // Horarios
+  // Horarios (turnos de 45 min, desde las 18:00 hasta medianoche)
   hours: [
-    { d: "Lun a Vie", h: "9:00 – 20:00" },
-    { d: "Sábado", h: "9:00 – 18:00" },
+    { d: "Lun a Sáb", h: "18:00 – 00:00" },
     { d: "Domingo", h: "Cerrado" },
   ],
   priceRange: "₲₲",
@@ -94,15 +93,9 @@ export const localBusinessJsonLd = {
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      opens: "09:00",
-      closes: "20:00",
-    },
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: "Saturday",
-      opens: "09:00",
-      closes: "18:00",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      opens: "18:00",
+      closes: "23:59",
     },
   ],
   areaServed: { "@type": "City", name: "Luque" },

@@ -19,48 +19,51 @@ export interface Slot {
   disponible: boolean;
 }
 
-// Horarios disponibles para una fecha. Cuando el backend exponga el endpoint
-// /horarios?fecha=YYYY-MM-DD, se usan sus datos; si no, cae a una franja por defecto.
-export async function getHorarios(fechaISO: string): Promise<Slot[]> {
-  const url = `${BASE.replace(/\/$/, "")}${HORARIOS_PATH}?fecha=${encodeURIComponent(fechaISO)}`;
-  try {
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length) {
-        return data.map((x: any) =>
-          typeof x === "string"
-            ? { hora: x, disponible: true }
-            : {
-                hora: x.hora ?? x.time ?? "",
-                disponible: x.disponible ?? x.available ?? true,
-              },
-        );
-      }
-    }
-  } catch {
-    // sin conexión / endpoint inexistente -> fallback
-  }
-  return defaultSlots();
-}
-
 // Franja de atención: desde las 18:00 hasta las 00:00, cada corte dura 45 min.
 // El último turno arranca 23:15 y termina justo a las 00:00.
 const OPEN_MIN = 18 * 60; // 18:00
 const CLOSE_MIN = 24 * 60; // 00:00 (medianoche)
 const CUT_MIN = 45; // duración de cada corte
 
-function defaultSlots(): Slot[] {
-  const out: Slot[] = [];
+// Grilla canónica de la agenda: la genera SIEMPRE el front (fuente de verdad
+// de los horarios). No dependemos de la lista de slots del backend, así la
+// landing muestra 18:00–00:00 cada 45 min aunque el backend no esté al día.
+function buildGrid(): string[] {
+  const out: string[] = [];
   for (let start = OPEN_MIN; start + CUT_MIN <= CLOSE_MIN; start += CUT_MIN) {
     const h = Math.floor(start / 60);
     const m = start % 60;
-    out.push({
-      hora: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`,
-      disponible: true,
-    });
+    out.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
   }
   return out;
+}
+
+// Horarios de una fecha. La grilla la arma el front; del backend solo tomamos
+// qué horas están OCUPADAS (para marcarlas como no disponibles). Si el backend
+// no responde, se muestra la grilla completa como disponible.
+export async function getHorarios(fechaISO: string): Promise<Slot[]> {
+  const grid = buildGrid();
+  const url = `${BASE.replace(/\/$/, "")}${HORARIOS_PATH}?fecha=${encodeURIComponent(fechaISO)}`;
+
+  const ocupados = new Set<string>();
+  try {
+    const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        for (const x of data) {
+          const hora = typeof x === "string" ? x : (x?.hora ?? x?.time ?? "");
+          const disponible =
+            typeof x === "string" ? true : (x?.disponible ?? x?.available ?? true);
+          if (hora && !disponible) ocupados.add(hora);
+        }
+      }
+    }
+  } catch {
+    // sin conexión / endpoint inexistente -> grilla completa disponible
+  }
+
+  return grid.map((hora) => ({ hora, disponible: !ocupados.has(hora) }));
 }
 
 export interface CitaResult {

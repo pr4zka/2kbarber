@@ -6,11 +6,13 @@ import { SITE_URL, business, localBusinessJsonLd } from "../lib/business";
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const {
   title = "2K16 Barber Shop — Barbería en Luque, Paraguay | Reservá tu turno",
   description = business.description,
+  noindex = false,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, SITE_URL).href;
@@ -27,7 +29,10 @@ const ogImage = new URL("/logo.png", SITE_URL).href;
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0a0a0a" />
     <link rel="canonical" href={canonical} />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta
+      name="robots"
+      content={noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large"}
+    />
     <meta
       name="keywords"
       content="barbería Luque, barber shop Luque, corte de cabello Luque, barbería Paraguay, afeitado clásico, arreglo de barba, 2K16 Barber Shop, barbería cerca de mí"

@@ -1,0 +1,133 @@
+---
+// Link de registro (QR del local, bio de Instagram). Deja nombre, apellido,
+// celular (obligatorio, con WhatsApp) y correo opcional, mas el permiso para
+// mandarle promociones. POST /api/public/registro.
+import Base from "../layouts/Base.astro";
+import GraffitiTitle from "../components/GraffitiTitle.astro";
+import { business, waLink } from "../lib/business";
+
+const principal = business.phones.find((p) => p.primary) ?? business.phones[0];
+const input =
+  "w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3.5 text-white placeholder:text-white/30 outline-none transition-colors focus:border-[var(--accent)] aria-[invalid=true]:border-red-400";
+const label = "mb-1.5 block text-xs uppercase tracking-widest text-white/50";
+const error = "mt-1.5 hidden text-xs text-red-300";
+---
+
+<Base
+  title="Registrate en 2K16 Barber Shop | Promos y beneficios"
+  description="Dejá tus datos en 2K16 Barber Shop (Luque) y recibí promociones y beneficios por WhatsApp y correo."
+>
+  <main class="relative min-h-screen overflow-hidden bg-[var(--bg-deep,#050505)]">
+    <div
+      class="pointer-events-none absolute left-1/2 top-0 h-72 w-72 -translate-x-1/2 rounded-full bg-[var(--accent)] opacity-20 blur-[120px]"
+    >
+    </div>
+
+    <div class="relative z-10 mx-auto max-w-md px-6 pb-20 pt-10">
+      <a href="/" class="mx-auto flex w-fit items-center gap-3" aria-label="2K16 Barber Shop, ir al inicio">
+        <img src="/logo.png" alt="2K16 Barber Shop" width="72" height="72" class="h-16 w-16 object-contain" />
+      </a>
+
+      <section id="registro-paso-form" class="mt-8 text-center">
+        <p class="font-tag text-base tracking-wide text-[var(--accent)]">// sumate a la familia</p>
+        <h1 class="display mx-auto mt-2 -skew-x-6 text-5xl leading-[1.1]">
+          <GraffitiTitle text="Registrate" color="#ffffff" dripScale={0.45} />
+        </h1>
+        <p class="mt-4 text-sm text-white/60">
+          Dejanos tus datos y enterate primero de las promos y beneficios de la barbería.
+        </p>
+
+        <form id="registro-form" class="mt-8 flex flex-col gap-4 text-left" novalidate>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="nombre" class={label}>Nombre</label>
+              <input id="nombre" name="nombre" type="text" autocomplete="given-name" placeholder="Tu nombre"
+                maxlength="100" required aria-describedby="nombre-error" class={input} />
+              <p id="nombre-error" class={error} data-error-for="nombre"></p>
+            </div>
+            <div>
+              <label for="apellido" class={label}>Apellido</label>
+              <input id="apellido" name="apellido" type="text" autocomplete="family-name" placeholder="Tu apellido"
+                maxlength="100" required aria-describedby="apellido-error" class={input} />
+              <p id="apellido-error" class={error} data-error-for="apellido"></p>
+            </div>
+          </div>
+
+          <div>
+            <label for="telefono" class={label}>Celular (WhatsApp)</label>
+            <input id="telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel"
+              placeholder="0981 123 456" maxlength="30" required aria-describedby="telefono-error" class={input} />
+            <p id="telefono-error" class={error} data-error-for="telefono"></p>
+          </div>
+
+          <div>
+            <label for="email" class={label}>
+              Correo <span class="normal-case tracking-normal text-white/30">(opcional)</span>
+            </label>
+            <input id="email" name="email" type="email" inputmode="email" autocomplete="email"
+              placeholder="tucorreo@mail.com" maxlength="150" aria-describedby="email-error" class={input} />
+            <p id="email-error" class={error} data-error-for="email"></p>
+          </div>
+
+          <!-- Trampa para bots: invisible para personas y lectores de pantalla. -->
+          <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+            <label for="website">No completar</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <label
+            for="aceptaPromos"
+            class="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/80"
+          >
+            <input id="aceptaPromos" name="aceptaPromos" type="checkbox"
+              class="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[var(--accent)]" />
+            <span>
+              Quiero recibir promociones por WhatsApp y correo.
+              <span class="mt-1 block text-xs text-white/40">Podés darte de baja cuando quieras.</span>
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            id="registro-submit"
+            class="mt-2 rounded-full bg-[var(--accent)] px-8 py-4 text-sm font-bold uppercase tracking-widest text-black transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            Registrarme
+          </button>
+
+          <p id="registro-msg" class="min-h-[1.25rem] text-center text-sm text-red-300" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="registro-paso-ok" class="mt-10 hidden text-center" tabindex="-1">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)] text-black">
+          <svg viewBox="0 0 24 24" class="h-8 w-8" fill="none" aria-hidden="true">
+            <path d="M4 12.5l5 5L20 6.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h2 class="display mt-6 -skew-x-6 text-4xl leading-[1.1]">
+          <GraffitiTitle text="Listo" color="var(--accent)" dripScale={0.6} />
+        </h2>
+        <p id="registro-ok-texto" class="mt-4 text-sm text-white/70">Ya quedaste registrado en 2K16 Barber Shop.</p>
+        <div class="mt-8 flex flex-col gap-3">
+          <a href="/#reserva"
+            class="rounded-full bg-[var(--accent)] px-8 py-4 text-sm font-bold uppercase tracking-widest text-black transition-transform hover:scale-[1.02]">
+            Reservar un turno
+          </a>
+          <a href={waLink(principal.wa)} target="_blank" rel="noopener"
+            class="flex items-center justify-center gap-2 rounded-full border border-[#25D366]/40 bg-[#25D366]/10 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#25D366] hover:text-black">
+            <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" aria-hidden="true">
+              <path d="M.057 24l1.687-6.163a11.867 11.867 0 01-1.587-5.946C.16 5.335 5.495 0 12.05 0a11.817 11.817 0 018.413 3.488 11.824 11.824 0 013.48 8.414c-.003 6.557-5.338 11.892-11.893 11.892a11.9 11.9 0 01-5.688-1.448L.057 24zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884a9.86 9.86 0 001.51 5.26l-.999 3.648 3.738-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
+            </svg>
+            Escribinos por WhatsApp
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { initRegistro } from "../scripts/registro";
+  initRegistro();
+</script>

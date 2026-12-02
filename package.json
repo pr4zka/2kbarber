@@ -6,7 +6,9 @@
     "dev": "astro dev --port 3000 --host",
     "start": "astro dev --port 3000 --host",
     "build": "astro build",
-    "preview": "astro preview --port 3000"
+    "preview": "astro preview --port 3000",
+    "test": "node --test tests/*.test.ts",
+    "check": "npm run build && node scripts/check-no-emoji.mjs && npm test"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

@@ -5,6 +5,8 @@
 const BASE = import.meta.env.PUBLIC_API_BASE ?? "https://api.pr4zka.online/api";
 const CITAS_PATH = import.meta.env.PUBLIC_CITAS_PATH ?? "/public/turnos";
 const HORARIOS_PATH = import.meta.env.PUBLIC_HORARIOS_PATH ?? "/public/horarios";
+const REGISTRO_PATH = import.meta.env.PUBLIC_REGISTRO_PATH ?? "/public/registro";
+const BAJA_PATH = import.meta.env.PUBLIC_BAJA_PATH ?? "/public/baja";
 
 export interface CitaPayload {
   nombre: string;
@@ -118,4 +120,57 @@ export async function crearCita(payload: CitaPayload): Promise<CitaResult> {
         "No se pudo conectar con el servidor. Verificá el endpoint de citas y CORS en el backend.",
     };
   }
+}
+
+// POST JSON al backend con el mismo contrato que crearCita: nunca tira,
+// devuelve {ok, status, data, error} con un mensaje listo para mostrar.
+async function postJson(path: string, body: unknown): Promise<CitaResult> {
+  const url = `${BASE.replace(/\/$/, "")}${path}`;
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+    });
+    let data: unknown = null;
+    const text = await res.text();
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = text;
+      }
+    }
+    if (!res.ok) {
+      const error =
+        res.status === 429
+          ? "Demasiados intentos seguidos. Esperá un minuto y probá de nuevo."
+          : ((data as any)?.message ?? `El servidor respondió ${res.status}.`);
+      return { ok: false, status: res.status, data, error };
+    }
+    return { ok: true, status: res.status, data };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      error: "No pudimos conectar con el servidor. Revisá tu conexión y probá de nuevo.",
+    };
+  }
+}
+
+export interface RegistroPayload {
+  nombre: string;
+  apellido: string;
+  telefono: string;
+  email?: string;
+  aceptaPromos: boolean;
+  website?: string; // honeypot: siempre vacio para personas
+}
+
+export function crearRegistro(payload: RegistroPayload): Promise<CitaResult> {
+  return postJson(REGISTRO_PATH, payload);
+}
+
+export function darDeBaja(token: string): Promise<CitaResult> {
+  return postJson(BAJA_PATH, { token });
 }

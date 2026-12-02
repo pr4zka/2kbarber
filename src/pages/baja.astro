@@ -1,0 +1,59 @@
+---
+// Baja de promociones: el link de cada promo trae ?t=<token>. Se confirma con
+// un boton (no al cargar) para que los antivirus de correo que abren links
+// no den de baja a nadie sin querer.
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Darte de baja de las promos | 2K16 Barber Shop"
+  description="Dejá de recibir promociones de 2K16 Barber Shop."
+  noindex
+>
+  <main class="flex min-h-screen items-center justify-center bg-[var(--bg-deep,#050505)] px-6">
+    <div class="w-full max-w-sm text-center">
+      <a href="/" class="mx-auto block w-fit" aria-label="2K16 Barber Shop, ir al inicio">
+        <img src="/logo.png" alt="2K16 Barber Shop" width="64" height="64" class="h-16 w-16 object-contain" />
+      </a>
+      <h1 class="display mt-6 text-3xl">Promociones</h1>
+      <p id="baja-texto" class="mt-4 text-sm text-white/70">
+        ¿Querés dejar de recibir promociones de 2K16 Barber Shop por WhatsApp y correo?
+      </p>
+      <button
+        id="baja-btn"
+        type="button"
+        class="mt-8 w-full rounded-full bg-[var(--accent)] px-8 py-4 text-sm font-bold uppercase tracking-widest text-black transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Darme de baja
+      </button>
+      <a id="baja-volver" href="/" class="mt-4 block text-xs uppercase tracking-widest text-white/40 hover:text-white">Volver al inicio</a>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { darDeBaja } from "../lib/api";
+
+  const texto = document.getElementById("baja-texto")!;
+  const btn = document.getElementById("baja-btn") as HTMLButtonElement;
+  const token = new URLSearchParams(location.search).get("t") ?? "";
+
+  if (!/^[0-9a-f-]{36}$/i.test(token)) {
+    texto.textContent = "Este link de baja no es válido. Escribinos por WhatsApp y te damos de baja a mano.";
+    btn.hidden = true;
+  }
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Procesando...";
+    const res = await darDeBaja(token);
+    if (res.ok) {
+      texto.textContent = "Listo, no te vamos a mandar más promociones. Si cambiás de idea, registrate de nuevo.";
+      btn.hidden = true;
+    } else {
+      texto.textContent = res.error ?? "No pudimos procesar la baja. Probá de nuevo.";
+      btn.disabled = false;
+      btn.textContent = "Darme de baja";
+    }
+  });
+</script>

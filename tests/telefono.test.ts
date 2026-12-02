@@ -18,7 +18,7 @@ test("normaliza los formatos que escribe la gente", () => {
 });
 
 test("rechaza fijos, cortos, largos y basura", () => {
-  for (const raw of ["", "abc", "021 123 456", "0981 123 45", "0981 123 4567", "0951 123 456", "+123", null, undefined]) {
+  for (const raw of ["", "abc", "021 123 456", "0981 123 45", "0981 123 4567", "0941 123 456", "+123", null, undefined]) {
     assert.equal(normalizarCelular(raw), null, String(raw));
   }
 });

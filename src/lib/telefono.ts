@@ -1,7 +1,7 @@
 // Mismas reglas que el backend (insane-barber-api: src/common/utils/telefono.ts).
 // Se valida en el navegador para avisar al toque; el backend vuelve a validar.
 
-const CELULAR_PY = /^9[6-9]\d{7}$/;
+const CELULAR_PY = /^9[5-9]\d{7}$/;
 
 function soloDigitos(tel: string): string {
   return tel.replace(/\D/g, "");

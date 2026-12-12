@@ -162,6 +162,8 @@ button{font:700 14px/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;
   min-height:44px;padding:0 20px;border-radius:99px;background:rgba(255,31,142,.14);border:1px solid rgba(255,92,176,.7);-webkit-tap-highlight-color:transparent}
 @media (max-width:420px){.controls{gap:8px;flex-wrap:nowrap}button{letter-spacing:.1em;padding:0 16px;font-size:13px}}
 button:active{background:rgba(255,31,142,.4)}
+#motion{background:rgba(255,31,142,.5);animation:pulso 1.6s ease-out infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,31,142,.85)}70%,100%{box-shadow:0 0 0 14px rgba(255,31,142,0)}}
 button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 button:disabled{opacity:.35;cursor:default}
 button[hidden]{display:none}
@@ -170,6 +172,7 @@ noscript{display:block;text-align:center;padding:20px}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
+  #motion{animation:pulso 1.6s ease-out infinite!important}
 }
 </style>
 </head>
@@ -258,7 +261,7 @@ noscript{display:block;text-align:center;padding:20px}
 
 <div class="controls">
   <button type="button" id="flip" disabled>Girar carta</button>
-  <button type="button" id="motion" hidden>Usar movimiento</button>
+  <button type="button" id="motion" hidden>Activar giroscopio</button>
 </div>
 <p class="hint" id="hint">Pasá el dedo sobre la carta</p>
 <p class="sr" id="keys">Enter o espacio para girar la carta. Flechas para inclinarla.</p>
@@ -530,43 +533,41 @@ card.addEventListener("keydown",function(e){
     tgt.px=.5+tgt.x*.45;tgt.py=.5+tgt.y*.45;lastInput=performance.now()+4000;kick()}
 });
 
-/* movimiento del celu: activado por defecto. Android no pide permiso; iPhone
-   exige que el permiso salga de un toque, asi que el primer toque lo activa. */
-var motionOn=false,zero=null,pidePermiso=false;
-function pista(){
-  return motionOn?"Mové el celu para girar la carta":pidePermiso?"Tocá la carta para activar el movimiento":"Pasá el dedo sobre la carta";
+/* giroscopio: en Android arranca solo. iPhone exige que el permiso salga de un
+   toque, y con "Reducir movimiento" no se activa sin pedirlo: para esos casos
+   esta el boton "Activar giroscopio". */
+var motionOn=false,zero=null,quiere=!reduced,conSensor=false,pidio=false,espera=0;
+function ponerPista(texto){
+  var lista=front.dataset.state==="ready";
+  motionBtn.hidden=!conSensor||motionOn||!lista;
+  if(lista)$("hint").textContent=texto||(motionOn?"Mové el celu para girar la carta":"Pasá el dedo sobre la carta");
 }
-function ponerPista(){if(front.dataset.state==="ready")$("hint").textContent=pista()}
 function onTilt(e){
-  if(e.beta===null||e.gamma===null)return;
-  if(!motionOn){motionOn=true;pidePermiso=false;motionBtn.hidden=true;ponerPista()}   /* recien con datos reales del sensor */
-  if(down||reduced)return;
+  if(!quiere||e.beta===null||e.gamma===null)return;
+  if(!motionOn){motionOn=true;clearTimeout(espera);ponerPista()}   /* recien con datos reales del sensor */
+  if(down)return;
   if(!zero)zero={b:e.beta,g:e.gamma};
   tgt.x=clamp((e.gamma-zero.g)/22,-1,1);tgt.y=clamp((e.beta-zero.b)/22,-1,1);
   tgt.px=.5+tgt.x*.45;tgt.py=.4+tgt.y*.45;lastInput=performance.now();kick();
 }
-function escuchar(){
-  pidePermiso=false;motionBtn.hidden=true;
-  ponerPista();
+function esperarDatos(){
+  clearTimeout(espera);
+  espera=setTimeout(function(){if(!motionOn)ponerPista("Este celu no manda datos del giroscopio. Usá el dedo.")},2000);
 }
-function pedirPermiso(){
-  window.DeviceOrientationEvent.requestPermission().then(function(r){
-    if(r==="granted")return escuchar();
-    pidePermiso=false;motionBtn.hidden=true;$("hint").textContent="Sin permiso de movimiento. Usá el dedo.";
-  },function(){});   /* sin toque valido: se vuelve a intentar en el proximo */
+function activar(){
+  var D=window.DeviceOrientationEvent;
+  quiere=true;pidio=true;zero=null;reduced=false;kick();   /* lo pidio a proposito */
+  if(typeof D.requestPermission!=="function"){esperarDatos();return}
+  D.requestPermission().then(function(r){
+    if(r==="granted")esperarDatos();
+    else ponerPista("Sin permiso. Cerrá Safari y volvé a abrir el link.");
+  },function(){ponerPista("No se pudo activar. Probá de nuevo.")});
 }
-if(window.DeviceOrientationEvent&&window.isSecureContext&&window.matchMedia("(pointer: coarse)").matches&&!reduced){
+if(window.DeviceOrientationEvent&&window.isSecureContext&&window.matchMedia("(pointer: coarse)").matches){
+  conSensor=true;
   /* se escucha desde el inicio: si el celu manda datos sin pedir nada, listo */
   window.addEventListener("deviceorientation",onTilt);
-  if(typeof window.DeviceOrientationEvent.requestPermission==="function"){
-    pidePermiso=true;motionBtn.hidden=false;
-    /* fase de captura: el primer toque en la carta activa el sensor y no la da vuelta */
-    document.addEventListener("click",function(e){
-      if(!pidePermiso||front.dataset.state!=="ready"||e.target.closest("a"))return;
-      if(card.contains(e.target))e.stopPropagation();
-      pedirPermiso();
-    },true);
-  }
+  motionBtn.addEventListener("click",activar);
 }
 
 /* ================= data ================= */
@@ -635,14 +636,14 @@ function render(data){
   });
   prevSellos=sellos;
   live.textContent="Carta de "+$("name").textContent+". "+sellos+" de 3 sellos. "+st+(has?" "+rule:"");
-  $("hint").textContent=pista();
+  ponerPista();
   measure();
 }
 window.render=render;
 
 if(window.ResizeObserver)new ResizeObserver(measure).observe(card);else window.addEventListener("resize",measure);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)kick()});
-function onMq(){reduced=mq.matches;if(reduced){motionBtn.hidden=true;tgt.x=tgt.y=0}kick()}
+function onMq(){if(!pidio){reduced=mq.matches;quiere=!reduced;if(reduced)tgt.x=tgt.y=0}kick()}
 if(mq.addEventListener)mq.addEventListener("change",onMq);else mq.addListener(onMq);
 measure();
 

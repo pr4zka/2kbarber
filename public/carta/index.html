@@ -11,11 +11,11 @@
 <style>
 :root{
   --pink:#ff1f8e;--hot:#ff5cb0;--violet:#8b2cff;--cyan:#35e6ff;--ink:#0c0610;--white:#f7f2f8;
-  --w:min(92vw,400px,calc((100vh - 136px)/1.42));
+  --w:min(92vw,400px,calc((100vh - 160px)/1.42));
   --u:calc(var(--w)/100);
   --cond:"Avenir Next Condensed","HelveticaNeue-CondensedBlack","Roboto Condensed",sans-serif-condensed,"Arial Narrow",Impact,sans-serif;
 }
-@supports (height:100dvh){:root{--w:min(92vw,400px,calc((100dvh - 136px)/1.42))}}
+@supports (height:100dvh){:root{--w:min(92vw,400px,calc((100dvh - 160px)/1.42))}}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%;background:var(--ink);color:var(--white);font-family:var(--cond);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
@@ -157,7 +157,7 @@ body{
 .n-bad img{opacity:.45;width:calc(var(--u)*56);height:calc(var(--u)*56)}
 
 /* ---------- controls ---------- */
-.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.controls{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 button{font:700 14px/1 var(--cond);letter-spacing:.2em;text-transform:uppercase;color:var(--white);cursor:pointer;
   min-height:44px;padding:0 20px;border-radius:99px;background:rgba(255,31,142,.14);border:1px solid rgba(255,92,176,.7);-webkit-tap-highlight-color:transparent}
 @media (max-width:420px){.controls{gap:8px;flex-wrap:nowrap}button{letter-spacing:.1em;padding:0 16px;font-size:13px}}

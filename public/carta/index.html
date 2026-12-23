@@ -205,12 +205,12 @@ noscript{display:block;text-align:center;padding:20px}
         <div class="slot" role="img"></div>
         <div class="slot" role="img"></div>
         <div class="slot" role="img"></div>
-        <div class="prize"><strong>50% OFF</strong><span id="prizeTag">4.º corte</span></div>
+        <div class="prize"><strong>GRATIS</strong><span id="prizeTag">4.º corte</span></div>
       </div>
 
       <div class="abs info">
         <p class="status" id="status"></p>
-        <p class="rule" id="rule">Juntá 3 cortes en el mes y el siguiente te sale 50% OFF.</p>
+        <p class="rule" id="rule">Juntá 3 cortes en 30 días y el 4.º te sale gratis.</p>
       </div>
 
       <footer class="abs foot"><span>@2k16barbershop</span><span>0995 645217</span><span>Luque</span></footer>
@@ -238,7 +238,7 @@ noscript{display:block;text-align:center;padding:20px}
         <h2>Cómo funciona</h2>
         <ol>
           <li>Cada corte suma un sello en tu carta.</li>
-          <li>Juntá 3 cortes en el mes y el siguiente te sale 50%&nbsp;OFF.</li>
+          <li>Juntá 3 cortes dentro de 30 días y el 4.º te sale gratis.</li>
           <li>Mostrá esta carta cuando vengas a la barbería.</li>
         </ol>
       </div>
@@ -587,7 +587,7 @@ function setState(s){
   flipBtn.disabled=s!=="ready";
   if(s!=="ready"){angle=angleT=0;flipBtn.setAttribute("aria-pressed","false");if(showingBack)setFace(false)}
 }
-/* data: {nombre, numero, sellos:0..3, meta:3, premio:{disponible, vence}, mes:'YYYY-MM'}
+/* data: {nombre, numero, sellos:0..3, meta:3, premio:{disponible, vence}, mes:'YYYY-MM', completarHasta:'YYYY-MM-DD'|null}
    null = invalid link; undefined = still loading */
 function render(data){
   timers.forEach(clearTimeout);timers=[];
@@ -598,7 +598,9 @@ function render(data){
   var num=Math.max(0,Math.floor(+data.numero)||0);
   var nnn=("000"+num).slice(-Math.max(4,String(num).length));
   var premio=data.premio||{},has=premio.disponible===true;
-  var mm=/^\d{4}-(\d\d)$/.exec(data.mes||""),mes=mm&&MONTHS[+mm[1]-1]||"";
+  // Desde 2026-12-23 la carta es de 30 dias moviles: el sello mas viejo vence
+  // a los 30 dias, asi que se muestra hasta cuando hay que completarla.
+  var hasta=fmtDate(data.completarHasta);
   setState("ready");
   $("name").textContent=String(data.nombre||"").trim()||"Socio 2K";
   $("numFront").textContent="N.º "+nnn;
@@ -608,13 +610,13 @@ function render(data){
   gold=has?1:0;
   $("ribbon").hidden=!has;
   $("prizeTag").textContent=has?"Disponible":"4.º corte";
-  var left=3-sellos,st,rule="Juntá 3 cortes en el mes y el siguiente te sale 50% OFF.";
+  var left=3-sellos,st,rule="Juntá 3 cortes en 30 días y el 4.º te sale gratis.";
   if(has){
-    st="¡Tenés 50% OFF en tu próximo corte!";
+    st="¡Tu próximo corte es gratis!";
     var v=fmtDate(premio.vence);
     rule=(v?"Vence el "+v+". ":"")+"Mostrá esta carta en la barbería.";
-  }else if(left===0)st="¡Completaste los 3 cortes"+(mes?" de "+mes:"")+"!";
-  else st=(left===1?"Te falta 1 corte":"Te faltan "+left+" cortes")+(mes?" en "+mes:" este mes");
+  }else if(left===0)st="¡Completaste los 3 cortes!";
+  else st=(left===1?"Te falta 1 corte":"Te faltan "+left+" cortes")+(hasta&&sellos?" hasta el "+hasta:" en 30 días");
   $("status").textContent=st;
   $("rule").textContent=rule;
 
